@@ -28,6 +28,14 @@ public class TitleScreen : MonoBehaviour
 
     void OnTap()
     {
+        if (started || HowToPlay.IsOpen) return;
+        // 처음 하는 사람에게는 게임 방법을 먼저 보여 주고, '시작하기'를 누르면 시작
+        if (!HowToPlay.Seen) { HowToPlay.ShowFirstTime(StartGame); return; }
+        StartGame();
+    }
+
+    void StartGame()
+    {
         if (started) return;
         started = true;
         SoundManager.Play("click");

@@ -44,13 +44,14 @@ public class Chapter04Manager : MonoBehaviour
     Coroutine cctvCo;
     float idle;
     int hintStage = -1, hintLevel;
+    int adHintLevel;   // [11강 광고] 이번 단계에서 광고로 열어 둔 힌트 (이미 연 힌트는 다시 무료로 볼 수 있음)
 
     // =========================================================
     void Awake()
     {
         I = this;
         TapRouter.Handler = OnTap;
-        var canvas = FindFirstObjectByType<Canvas>();
+        var canvas = GameObject.Find("Canvas").GetComponent<Canvas>();   // 이 씬의 게임 화면 (광고·설정 창 같은 다른 Canvas 말고)
         foreach (var t in canvas.GetComponentsInChildren<Transform>(true)) map[t.name] = t;
 
         room = Get<RoomSwipeController>("FinalView");
@@ -634,10 +635,27 @@ public class Chapter04Manager : MonoBehaviour
 
     void OnHint()
     {
-        if (busy || dlg.IsBlocking) return;
+        if (busy || dlg.IsBlocking || AdManager.PopupOpen) return;
         SoundManager.Play("click", 0.6f);
         int st = CurrentStage();
-        if (st != hintStage) { hintStage = st; hintLevel = 0; }
+        if (st != hintStage) { hintStage = st; hintLevel = 0; adHintLevel = AdConfig.FreeHints - 1; }
+        // [11강 광고] 첫 힌트는 무료, 그다음 힌트는 보상형 광고를 끝까지 봐야 열림
+        int idx = Mathf.Min(hintLevel, 2);
+        if (idx > adHintLevel)
+        {
+            AdManager.AskHintAd(idx + 1, earned =>
+            {
+                if (!earned) { Say("광고를 끝까지 봐야 힌트가 열린다."); return; }   // 중간에 닫으면 보상 없음
+                adHintLevel = idx;
+                GiveHint(st);
+            });
+            return;
+        }
+        GiveHint(st);
+    }
+
+    void GiveHint(int st)
+    {
         string h = Hints[st][Mathf.Min(hintLevel, 2)];
         hintLevel++;
         idle = 0f;

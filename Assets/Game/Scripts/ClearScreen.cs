@@ -111,7 +111,8 @@ public class ClearScreen : MonoBehaviour
             SoundManager.Play("static", 0.6f);
             StartCoroutine(glitch.Burst(0.5f, 0.6f));
             yield return new WaitForSeconds(0.4f);
-            SceneLoader.I.Load(nextScene, 1.0f);
+            // [11강 광고] 챕터와 챕터 사이 = 전면 광고 자리. 조건(첫 클리어 X, 쿨다운, 준비됨)이 맞을 때만 뜨고, 닫히면 다음 챕터로
+            AdManager.BetweenChapters(() => SceneLoader.I.Load(nextScene, 1.0f));
             yield break;
         }
 

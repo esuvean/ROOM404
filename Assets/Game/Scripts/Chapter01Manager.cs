@@ -47,7 +47,7 @@ public class Chapter01Manager : MonoBehaviour
     {
         I = this;
         TapRouter.Handler = OnTap;
-        var canvas = FindFirstObjectByType<Canvas>();
+        var canvas = GameObject.Find("Canvas").GetComponent<Canvas>();   // 이 씬의 게임 화면 (광고·설정 창 같은 다른 Canvas 말고)
         foreach (var t in canvas.GetComponentsInChildren<Transform>(true)) map[t.name] = t;
 
         room = Get<RoomSwipeController>("RoomView");
