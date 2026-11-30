@@ -1,15 +1,14 @@
 // =============================================================
-//  04:04 광고 설정  ★ 여기 두 줄만 채우면 됩니다 ★
-//  10강 실습 프로젝트에서 쓰던 값을 그대로 복사해서 따옴표 안에 붙여 넣기
+//  04:04 광고 설정  Firebase 프로젝트: room404-2024137020 (이미 채워 둠)
 // =============================================================
 public static class AdConfig
 {
     // Firebase 콘솔 > 프로젝트 설정(톱니바퀴) > 일반 > "웹 API 키"
-    public const string FirebaseApiKey = "";
+    public const string FirebaseApiKey = "AIzaSyAHP6WyABX64w3L9WMD9Mh-byY9Tx0WFi0";
 
     // Firebase 콘솔 > Realtime Database > 데이터 탭 맨 위 주소 (끝에 / 없이)
     // 예: https://내프로젝트-default-rtdb.asia-southeast1.firebasedatabase.app
-    public const string DbUrl = "";
+    public const string DbUrl = "https://room404-2024137020-default-rtdb.asia-southeast1.firebasedatabase.app";
 
     // ---- 전면 광고 빈도 제한 ----
     public const int FirstAdAfterClears = 2;        // 2 = 첫 번째 챕터 클리어 때는 광고 없음

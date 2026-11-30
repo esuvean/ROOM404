@@ -107,6 +107,8 @@ public class DialogueManager : MonoBehaviour
         rt.anchoredPosition = srt.anchoredPosition + new Vector2(-8, 4);
         tag = go.GetComponent<Image>(); tag.raycastTarget = false;
         speakerText.fontSize = 14;
+        speakerText.verticalOverflow = VerticalWrapMode.Overflow;
+        speakerText.horizontalOverflow = HorizontalWrapMode.Overflow;
         speakerText.alignment = TextAnchor.MiddleLeft;
 
         // 대사창을 누르면 넘어가도록
@@ -219,6 +221,7 @@ public class DialogueManager : MonoBehaviour
         ShowMark(false);
         SetVisible(true);
         panel.blocksRaycasts = false;   // 연출용 대사는 눌러도 넘어가지 않음 (자동으로 넘어감)
+        sayTapped = false;
         yield return Type(body, false);
         ShowMark(true);
         yield return new WaitForSeconds(hold);
