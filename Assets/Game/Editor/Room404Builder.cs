@@ -241,7 +241,8 @@ public static class Room404Builder
     static Image Art(string name, Transform parent, string sprite, float ax, float ay, string id = null)
     {
         var s = Spr(sprite);
-        var rt = TL(UI(name, parent), ax * PX, ay * PX, s.rect.width * PX, s.rect.height * PX);
+        float k = 4f / s.pixelsPerUnit;   // HD 그림(PPU 8)은 2배 해상도 → 화면 크기는 그대로
+        var rt = TL(UI(name, parent), ax * PX, ay * PX, s.rect.width * PX * k, s.rect.height * PX * k);
         var img = Img(rt, s, Color.white, id != null);
         if (id != null) rt.gameObject.AddComponent<InteractableObject>().id = id;
         return img;

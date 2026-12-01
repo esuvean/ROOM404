@@ -224,11 +224,13 @@ public class HowToPlay : MonoBehaviour
         {
             var s = Resources.Load<Sprite>("HowTo/" + p.pics[i]);
             if (s == null) continue;
-            float scale = Mathf.Max(1f, Mathf.Floor(Mathf.Min(110f / s.rect.height, (n == 1 ? 200f : 120f) / s.rect.width)));
+            // HD 그림(2배 해상도, PPU 8)도 원래 도트 크기로 계산
+            float dw = s.rect.width * 4f / s.pixelsPerUnit, dh = s.rect.height * 4f / s.pixelsPerUnit;
+            float scale = Mathf.Max(1f, Mathf.Floor(Mathf.Min(110f / dh, (n == 1 ? 200f : 120f) / dw)));
             var go = new GameObject(p.pics[i], typeof(RectTransform), typeof(Image));
             go.transform.SetParent(picRow, false);
             var rt = (RectTransform)go.transform;
-            rt.sizeDelta = new Vector2(s.rect.width * scale, s.rect.height * scale);
+            rt.sizeDelta = new Vector2(dw * scale, dh * scale);
             rt.anchoredPosition = new Vector2((i - (n - 1) / 2f) * 140f, 0);
             var img = go.GetComponent<Image>(); img.sprite = s; img.raycastTarget = false;
         }

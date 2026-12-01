@@ -37,8 +37,10 @@ public class ZoomView : MonoBehaviour
     {
         panel.SetActive(true);
         image.sprite = s;
-        float scale = Mathf.Max(1f, Mathf.Floor(Mathf.Min(420f / s.rect.width, 380f / s.rect.height)));
-        image.rectTransform.sizeDelta = new Vector2(s.rect.width * scale, s.rect.height * scale);
+        // HD 그림(2배 해상도, PPU 8)도 원래 도트 크기로 계산
+        float dw = s.rect.width * 4f / s.pixelsPerUnit, dh = s.rect.height * 4f / s.pixelsPerUnit;
+        float scale = Mathf.Max(1f, Mathf.Floor(Mathf.Min(420f / dw, 380f / dh)));
+        image.rectTransform.sizeDelta = new Vector2(dw * scale, dh * scale);
         bool hasPaper = !string.IsNullOrEmpty(paper);
         paperText.gameObject.SetActive(hasPaper);
         if (hasPaper)
