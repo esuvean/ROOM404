@@ -113,8 +113,12 @@ public static class Room404Builder
     public static void BuildWeb()
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-        PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;   // 서버 설정 없이도 열리게
-        PlayerSettings.WebGL.decompressionFallback = false;
+        // Gzip 압축 + 압축 풀기 대비(.unityweb) : 서버 설정 없이도 열리고, 파일이 작아서
+        // Cloudflare(파일 하나 25MB 제한)·GitHub 에도 올라감
+        PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+        PlayerSettings.WebGL.decompressionFallback = true;
+        // 예전 빌드 파일이 남아 있으면 같이 올라가 버리므로 먼저 지움
+        if (System.IO.Directory.Exists("docs/Build")) System.IO.Directory.Delete("docs/Build", true);
         var scenes = new List<string>();
         foreach (var sc in EditorBuildSettings.scenes) if (sc.enabled) scenes.Add(sc.path);
         var report = BuildPipeline.BuildPlayer(scenes.ToArray(), "docs", BuildTarget.WebGL, BuildOptions.None);
