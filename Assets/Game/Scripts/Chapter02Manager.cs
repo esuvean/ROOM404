@@ -748,6 +748,7 @@ public class Chapter02Manager : MonoBehaviour
         if (h == "" && st == 3)   // 배선 1단계: 전선을 주웠는지에 따라
             h = wireTaken ? "배전함을 탭해서 배선을 다시 이어 보자." : "객실 복도 가운데 문 아래에 떨어진 전선을 주워 오자.";
         hintLevel++;
+        Track.Log("hint_use", "chapter", 2, "level", Mathf.Min(hintLevel, 3));   // [14강] 어느 챕터 몇 단계에서 막히는지
         idle = 0f;
         Run(dlg.Sequence("힌트 " + Mathf.Min(hintLevel, 3) + "/3|" + h));
     }

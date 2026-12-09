@@ -1,0 +1,41 @@
+04:04 — 13강(결제) · 14강(데이터 추적) 에 필요한 Firebase 규칙
+
+Firebase 콘솔 > room404-2024137020 > Realtime Database > 규칙 탭
+"rules" 안의 마지막 블록 (adstats) 의 닫는 } 뒤에 쉼표를 찍고, 아래 세 블록을 붙여 넣은 뒤 [게시].
+
+    "wallets": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        "coins": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+        },
+        "$other": { ".validate": false }
+      }
+    },
+    "purchases": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$tx": {
+          ".write": "auth != null && auth.uid === $uid && !data.exists()",
+          ".validate": "newData.hasChildren(['product', 'time'])"
+        }
+      }
+    },
+    "events": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$event": {
+          ".write": "auth != null && auth.uid === $uid && !data.exists()",
+          ".validate": "newData.hasChildren(['name', 'time'])"
+        }
+      }
+    }
+
+뜻
+  wallets     본인만 읽고 쓰기. coins 는 0 이상 100000 이하의 숫자만        (13강)
+  purchases   본인만 읽기. 같은 거래 번호로는 한 번만 쓰기 (수정, 삭제 불가)   (13강)
+  events      본인만 읽기. 이벤트는 추가만 가능 (수정, 삭제 불가)             (14강)
+
+규칙을 게시하지 않으면 Console 에 'DummyIAP: 초기화 실패 (401)' / 'DummyAnalytics: 저장 거절 (401)' 이 뜨고,
+상점이 '서버에 연결하는 중…' 에서 멈춤.

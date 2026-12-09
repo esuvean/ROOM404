@@ -28,7 +28,7 @@ public class TitleScreen : MonoBehaviour
 
     void OnTap()
     {
-        if (started || HowToPlay.IsOpen) return;
+        if (started || HowToPlay.IsOpen || ShopManager.AnyOpen) return;   // 상점·엔딩 다시보기 창이 떠 있으면 시작하지 않음
         // 처음 하는 사람에게는 게임 방법을 먼저 보여 주고, '시작하기'를 누르면 시작
         if (!HowToPlay.Seen) { HowToPlay.ShowFirstTime(StartGame); return; }
         StartGame();
@@ -38,6 +38,7 @@ public class TitleScreen : MonoBehaviour
     {
         if (started) return;
         started = true;
+        Track.Log("game_start");   // [14강]
         SoundManager.Play("click");
         SoundManager.Play("heartbeat", 0.6f);
         SceneLoader.I.Load("Chapter01_Room404", 1.2f);

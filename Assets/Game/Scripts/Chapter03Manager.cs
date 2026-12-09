@@ -772,6 +772,7 @@ public class Chapter03Manager : MonoBehaviour
         if (h == "")   // 1단계: 메모를 봤는지에 따라
             h = stickySeen ? "메모: \"비밀번호는 내 생일. 사진에 적어 뒀잖아.\"" : "연구실 PC 는 비밀번호가 필요하다. 모니터 옆 노란 메모를 읽어 보자.";
         hintLevel++;
+        Track.Log("hint_use", "chapter", 3, "level", Mathf.Min(hintLevel, 3));   // [14강] 어느 챕터 몇 단계에서 막히는지
         idle = 0f;
         Run(dlg.Sequence("힌트 " + Mathf.Min(hintLevel, 3) + "/3|" + h));
     }

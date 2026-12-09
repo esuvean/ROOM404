@@ -3,6 +3,8 @@
 //  - 게임이 켜질 때 자동으로 DummyAds / AdStats / AuthManager 를 만들어 둠 (씬에 따로 넣을 필요 없음)
 //  - 전면 광고 : 챕터 클리어 → 복도를 지나 다음 챕터로 넘어갈 때  (빈도 제한)
 //  - 보상형 광고 : 힌트 전구. 단계마다 첫 힌트는 무료, 다음 힌트는 "광고 보고 힌트 보기"
+//  - [13강] 힌트 창에 "코인 30개로 바로 보기" (광고 안 보고 힌트) / 광고 제거를 샀으면 전면 광고 없음
+//  - [14강] ad_show, ad_reward, coin_spend 이벤트 기록
 // =============================================================
 using System;
 using UnityEngine;
@@ -52,16 +54,18 @@ public class AdManager : MonoBehaviour
         float since = Time.realtimeSinceStartup - lastAdTime;
         bool enoughTime = since > AdConfig.InterstitialCooldown;                                          // 마지막 광고 뒤 일정 시간
         bool ready = DummyAds.Instance != null && DummyAds.Instance.IsInterstitialReady();               // 광고가 준비됐는가
+        bool noAds = DummyIAP.IsOwned(ShopManager.NoAds);                                                 // [13강] 광고 제거를 샀는가
 
-        if (enoughPlays && enoughTime && ready)
+        if (!noAds && enoughPlays && enoughTime && ready)
         {
             lastAdTime = Time.realtimeSinceStartup;
             AdStats.Instance.Count("interstitial");
+            Track.Log("ad_show", "kind", "interstitial");                                                  // [14강]
             DummyAds.Instance.ShowInterstitial(next);
         }
         else
         {
-            Debug.Log("[Ads] 전면 광고 건너뜀 → " + (!enoughPlays ? "첫 클리어" : !enoughTime ? $"쿨다운 중 (남은 {AdConfig.InterstitialCooldown - since:F0}초)" : "광고 없음 (No Fill)"));
+            Debug.Log("[Ads] 전면 광고 건너뜀 → " + (noAds ? "광고 제거 구매함" : !enoughPlays ? "첫 클리어" : !enoughTime ? $"쿨다운 중 (남은 {AdConfig.InterstitialCooldown - since:F0}초)" : "광고 없음 (No Fill)"));
             next();
         }
     }
@@ -73,7 +77,9 @@ public class AdManager : MonoBehaviour
 
     Font font;
     GameObject popup, adButton;
-    Text bodyText, adButtonText;
+    Text bodyText, adButtonText, coinButtonText;
+    Button coinButton;
+    bool spending;
     Action<bool> hintCallback;
     bool rewardHandled;
 
@@ -89,6 +95,7 @@ public class AdManager : MonoBehaviour
         if (popup == null) BuildPopup();
         hintCallback = onDone;
         adButtonText.text = $"광고 보고 힌트 {number}/3 보기";
+        spending = false;
         popup.SetActive(true);
         Refresh();
     }
@@ -102,9 +109,17 @@ public class AdManager : MonoBehaviour
     {
         bool ready = DummyAds.Instance != null && DummyAds.Instance.IsRewardedReady();
         adButton.SetActive(ready);   // 광고가 없으면 보상 버튼을 숨김
+        if (spending) return;
         bodyText.text = ready
-            ? "더 자세한 힌트는\n짧은 광고를 끝까지 보면 열립니다."
-            : "지금은 볼 수 있는 광고가 없습니다.\n잠시 후 다시 눌러 주세요.";
+            ? "더 자세한 힌트는 짧은 광고를 끝까지 보거나\n코인으로 바로 열 수 있습니다."
+            : "지금은 볼 수 있는 광고가 없습니다.\n코인으로 바로 열 수 있습니다.";
+        // [13강] 광고 안 보고 힌트 : 코인이 있으면 코인으로, 없으면 상점으로
+        int cost = AdConfig.HintCoinCost;
+        bool enough = DummyIAP.IsReady && DummyIAP.Coins >= cost;
+        coinButtonText.text = !DummyIAP.IsReady ? "코인 불러오는 중…"
+            : enough ? $"코인 {cost}개로 바로 보기  (보유 {DummyIAP.Coins})"
+            : $"코인 상점  (보유 {DummyIAP.Coins} / 필요 {cost})";
+        coinButton.interactable = DummyIAP.IsReady;
     }
 
     void OnWatch()
@@ -112,20 +127,44 @@ public class AdManager : MonoBehaviour
         SoundManager.Play("click", 0.6f);
         popup.SetActive(false);
         rewardHandled = false;
+        Track.Log("ad_show", "kind", "rewarded");   // [14강]
         DummyAds.Instance.ShowRewarded(OnRewardClosed);
+    }
+
+    // [13강] 광고 대신 코인으로 힌트
+    void OnCoin()
+    {
+        if (spending || !DummyIAP.IsReady) return;
+        SoundManager.Play("click", 0.6f);
+        int cost = AdConfig.HintCoinCost;
+        if (DummyIAP.Coins < cost) { ShopManager.OpenShop("코인 100개를 사면 광고 없이 힌트를 볼 수 있어요"); return; }
+        spending = true;
+        coinButton.interactable = false;
+        bodyText.text = "코인을 쓰는 중…";
+        // 코인을 깎는 것도 서버에 요청하고, 성공했다는 답을 받은 뒤에 힌트를 줌
+        DummyIAP.Spend(cost, ok =>
+        {
+            spending = false;
+            if (!ok) { bodyText.text = "코인을 쓰지 못했습니다.\n잠시 후 다시 시도해 주세요."; coinButton.interactable = true; return; }
+            Track.Log("coin_spend", "amount", cost, "where", "hint");   // [14강]
+            popup.SetActive(false);
+            var cb = hintCallback; hintCallback = null;
+            cb?.Invoke(true);
+        });
     }
 
     void OnRewardClosed(bool earned)
     {
         if (rewardHandled) return;   // 보상 콜백이 두 번 와도 한 번만 지급
         rewardHandled = true;
-        if (earned) AdStats.Instance.Count("rewarded");
+        if (earned) { AdStats.Instance.Count("rewarded"); Track.Log("ad_reward", "reward", "hint"); }   // [14강] 끝까지 봤을 때만
         var cb = hintCallback; hintCallback = null;
         cb?.Invoke(earned);          // earned=false 면 챕터 쪽에서 안내만 함 (보상 없음)
     }
 
     void OnClose()
     {
+        if (spending) return;
         SoundManager.Play("click", 0.4f);
         popup.SetActive(false);
         hintCallback = null;
@@ -153,17 +192,23 @@ public class AdManager : MonoBehaviour
         dimRt.anchorMin = Vector2.zero; dimRt.anchorMax = Vector2.one;
 
         // 창
-        var panel = Box("Panel", popup.transform, Vector2.zero, new Vector2(400, 290), new Color(0.08f, 0.09f, 0.11f, 0.97f), true);
-        Box("Line", panel.transform, new Vector2(0, 143), new Vector2(400, 3), new Color(1f, 0.86f, 0.45f, 0.9f), false);
+        var panel = Box("Panel", popup.transform, Vector2.zero, new Vector2(400, 360), new Color(0.08f, 0.09f, 0.11f, 0.97f), true);
+        Box("Line", panel.transform, new Vector2(0, 178), new Vector2(400, 3), new Color(1f, 0.86f, 0.45f, 0.9f), false);
 
-        Label("Title", panel.transform, new Vector2(0, 100), new Vector2(360, 40), "HINT", 26, new Color(1f, 0.86f, 0.45f));
-        bodyText = Label("Body", panel.transform, new Vector2(0, 35), new Vector2(360, 80), "", 19, new Color(0.9f, 0.9f, 0.9f));
+        Label("Title", panel.transform, new Vector2(0, 138), new Vector2(360, 40), "HINT", 26, new Color(1f, 0.86f, 0.45f));
+        bodyText = Label("Body", panel.transform, new Vector2(0, 78), new Vector2(370, 70), "", 17, new Color(0.9f, 0.9f, 0.9f));
 
-        adButton = Box("WatchAdButton", panel.transform, new Vector2(0, -45), new Vector2(330, 58), new Color(1f, 0.86f, 0.45f), true);
+        adButton = Box("WatchAdButton", panel.transform, new Vector2(0, 8), new Vector2(330, 56), new Color(1f, 0.86f, 0.45f), true);
         adButton.AddComponent<Button>().onClick.AddListener(OnWatch);
-        adButtonText = Label("Text", adButton.transform, Vector2.zero, new Vector2(330, 58), "", 19, new Color(0.08f, 0.08f, 0.1f));
+        adButtonText = Label("Text", adButton.transform, Vector2.zero, new Vector2(330, 56), "", 19, new Color(0.08f, 0.08f, 0.1f));
 
-        var close = Box("CloseButton", panel.transform, new Vector2(0, -112), new Vector2(160, 44), new Color(1, 1, 1, 0.08f), true);
+        // [13강] 광고 안 보고 힌트 (코인)
+        var coin = Box("CoinButton", panel.transform, new Vector2(0, -62), new Vector2(330, 56), new Color(1, 1, 1, 0.12f), true);
+        coinButton = coin.AddComponent<Button>();
+        coinButton.onClick.AddListener(OnCoin);
+        coinButtonText = Label("Text", coin.transform, Vector2.zero, new Vector2(330, 56), "", 17, new Color(1f, 0.93f, 0.78f));
+
+        var close = Box("CloseButton", panel.transform, new Vector2(0, -135), new Vector2(160, 44), new Color(1, 1, 1, 0.08f), true);
         close.AddComponent<Button>().onClick.AddListener(OnClose);
         Label("Text", close.transform, Vector2.zero, new Vector2(160, 44), "닫기", 18, new Color(0.75f, 0.75f, 0.75f));
 

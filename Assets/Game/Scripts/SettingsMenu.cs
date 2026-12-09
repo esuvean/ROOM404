@@ -7,6 +7,7 @@
 //    · 게임 방법 보기
 //    · 조작 안내 처음부터 다시 보기
 //    · 타이틀로 나가기 (한 번 더 눌러야 나감)
+//    · [13강] 상점
 //  씬에 넣을 필요 없음 (게임이 켜질 때 자동으로 만들어짐)
 // =============================================================
 using System.Collections.Generic;
@@ -112,6 +113,12 @@ public class SettingsMenu : MonoBehaviour
         HowToPlay.ShowHelp();
     }
 
+    void OpenShop()
+    {
+        root.SetActive(false);
+        ShopManager.OpenShop();
+    }
+
     void ResetGuide()
     {
         root.SetActive(false);
@@ -150,32 +157,33 @@ public class SettingsMenu : MonoBehaviour
         var drt = (RectTransform)dim.transform; drt.anchorMin = Vector2.zero; drt.anchorMax = Vector2.one; drt.sizeDelta = Vector2.zero;
         dim.AddComponent<Button>().onClick.AddListener(Close);   // 창 바깥을 누르면 닫힘
 
-        var panel = Box("Panel", root.transform, Vector2.zero, new Vector2(400, 520), new Color(0.075f, 0.07f, 0.065f, 0.98f), true).transform;
-        Box("Line", panel, new Vector2(0, 258), new Vector2(400, 3), Gold, false);
-        var title = Label("Title", panel, new Vector2(0, 222), new Vector2(360, 40), "설정", 26, Gold, TextAnchor.MiddleCenter);
+        var panel = Box("Panel", root.transform, Vector2.zero, new Vector2(400, 585), new Color(0.075f, 0.07f, 0.065f, 0.98f), true).transform;
+        Box("Line", panel, new Vector2(0, 290), new Vector2(400, 3), Gold, false);
+        var title = Label("Title", panel, new Vector2(0, 254), new Vector2(360, 40), "설정", 26, Gold, TextAnchor.MiddleCenter);
         title.fontStyle = FontStyle.Bold;
 
         // 소리
-        Label("SoundLabel", panel, new Vector2(-70, 150), new Vector2(200, 50), "소리", 20, Cream, TextAnchor.MiddleLeft);
-        var sb = Box("SoundButton", panel, new Vector2(110, 150), new Vector2(120, 50), Gold, true);
+        Label("SoundLabel", panel, new Vector2(-70, 182), new Vector2(200, 50), "소리", 20, Cream, TextAnchor.MiddleLeft);
+        var sb = Box("SoundButton", panel, new Vector2(110, 182), new Vector2(120, 50), Gold, true);
         sb.AddComponent<Button>().onClick.AddListener(ToggleSound);
         soundBox = sb.GetComponent<Image>();
         soundValue = Label("Text", sb.transform, Vector2.zero, new Vector2(120, 50), "켜짐", 19, Cream, TextAnchor.MiddleCenter);
 
         // 대사 속도
-        Label("SpeedLabel", panel, new Vector2(-70, 85), new Vector2(200, 50), "대사 속도", 20, Cream, TextAnchor.MiddleLeft);
-        var spb = Box("SpeedButton", panel, new Vector2(110, 85), new Vector2(120, 50), Gold, true);
+        Label("SpeedLabel", panel, new Vector2(-70, 117), new Vector2(200, 50), "대사 속도", 20, Cream, TextAnchor.MiddleLeft);
+        var spb = Box("SpeedButton", panel, new Vector2(110, 117), new Vector2(120, 50), Gold, true);
         spb.AddComponent<Button>().onClick.AddListener(ToggleSpeed);
         speedBox = spb.GetComponent<Image>();
         speedValue = Label("Text", spb.transform, Vector2.zero, new Vector2(120, 50), "보통", 19, Cream, TextAnchor.MiddleCenter);
 
-        Box("Sep", panel, new Vector2(0, 40), new Vector2(340, 2), new Color(1, 1, 1, 0.08f), false);
+        Box("Sep", panel, new Vector2(0, 72), new Vector2(340, 2), new Color(1, 1, 1, 0.08f), false);
 
-        WideButton(panel, new Vector2(0, -5), "게임 방법 보기", ShowHowTo);
-        WideButton(panel, new Vector2(0, -70), "조작 안내 처음부터 다시 보기", ResetGuide);
-        quitLabel = WideButton(panel, new Vector2(0, -135), "타이틀로 나가기", Quit);
+        WideButton(panel, new Vector2(0, 27), "상점 (코인 · 광고 제거)", OpenShop);   // [13강]
+        WideButton(panel, new Vector2(0, -38), "게임 방법 보기", ShowHowTo);
+        WideButton(panel, new Vector2(0, -103), "조작 안내 처음부터 다시 보기", ResetGuide);
+        quitLabel = WideButton(panel, new Vector2(0, -168), "타이틀로 나가기", Quit);
 
-        var close = Box("CloseButton", panel, new Vector2(0, -212), new Vector2(200, 50), new Color(1, 1, 1, 0.14f), true);
+        var close = Box("CloseButton", panel, new Vector2(0, -243), new Vector2(200, 50), new Color(1, 1, 1, 0.14f), true);
         close.AddComponent<Button>().onClick.AddListener(Close);
         Label("Text", close.transform, Vector2.zero, new Vector2(200, 50), "닫기", 20, Cream, TextAnchor.MiddleCenter);
 

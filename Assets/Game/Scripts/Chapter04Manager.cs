@@ -658,6 +658,7 @@ public class Chapter04Manager : MonoBehaviour
     {
         string h = Hints[st][Mathf.Min(hintLevel, 2)];
         hintLevel++;
+        Track.Log("hint_use", "chapter", 4, "level", Mathf.Min(hintLevel, 3));   // [14강] 어느 챕터 몇 단계에서 막히는지
         idle = 0f;
         Run(dlg.Sequence("힌트 " + Mathf.Min(hintLevel, 3) + "/3|" + h));
     }

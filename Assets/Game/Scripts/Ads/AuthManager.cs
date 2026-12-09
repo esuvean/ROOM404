@@ -11,6 +11,7 @@ public class AuthManager : MonoBehaviour
     public static string Uid = "";
     public static string IdToken = "";
     float tokenTime = -9999f;
+    public static event System.Action OnLogin;   // [13·14강] 로그인(또는 토큰 갱신)이 끝나면 결제·추적 모듈을 초기화
 
     [System.Serializable] class SignUpRes { public string idToken, refreshToken, localId; }
     [System.Serializable] class RefreshRes { public string id_token, refresh_token, user_id; }
@@ -71,5 +72,6 @@ public class AuthManager : MonoBehaviour
     {
         Uid = uid; IdToken = idToken; tokenTime = Time.realtimeSinceStartup;
         PlayerPrefs.SetString("0404_refreshToken", refresh); PlayerPrefs.Save();
+        OnLogin?.Invoke();
     }
 }

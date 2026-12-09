@@ -16,4 +16,7 @@ public static class AdConfig
 
     // ---- 보상형 광고 ----
     public const int FreeHints = 1;                 // 단계마다 무료 힌트 개수 (나머지는 광고를 보면 열림)
+
+    // ---- 결제 (13강) ----
+    public const int HintCoinCost = 30;             // 광고 대신 코인으로 힌트를 볼 때 드는 코인
 }
