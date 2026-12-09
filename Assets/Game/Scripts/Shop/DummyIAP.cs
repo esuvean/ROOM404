@@ -22,6 +22,7 @@ using System.Collections.Generic;
 //
 // [04:04 추가] font : 결제 창 글자를 게임 폰트(Galmuri)로 그림. 웹 빌드에서 한글이 안 보이는 문제 방지 (DummyAds 와 같은 방식)
 //              오브젝트는 ShopManager 가 게임 시작 때 자동으로 만듦 (씬에 넣지 않아도 됨)
+// [04:04 추가] Earn : 플레이로 얻는 코인 (◆ 반짝이는 물건을 처음 조사할 때 +1). 서버에 더한 뒤 OnDone(bool 성공)
 
 public enum ProductType { Consumable, NonConsumable }                  // 소모성 (여러 번 구매) / 한 번만 사는 상품
 public enum PurchaseState { Success, Cancelled, Failed, AlreadyOwned, Pending }
@@ -91,6 +92,21 @@ public class DummyIAP : MonoBehaviour
     {
         if (!Check() || !IsReady || amount <= 0 || Coins < amount) { onDone(false); return; }
         instance.StartCoroutine(instance.SpendRoutine(amount, onDone));
+    }
+
+    // (04:04 추가) 플레이로 얻는 무료 코인. Spend 와 반대로 서버에 더함
+    public static void Earn(int amount, Action<bool> onDone)
+    {
+        if (!Check() || !IsReady || amount <= 0) { if (onDone != null) onDone(false); return; }
+        instance.StartCoroutine(instance.EarnRoutine(amount, onDone));
+    }
+
+    IEnumerator EarnRoutine(int amount, Action<bool> onDone)
+    {
+        Flag flag = new Flag();
+        yield return SaveCoins(Mathf.Min(Coins + amount, 100000), flag);   // 규칙의 상한 100000
+        if (flag.ok) Changed();
+        if (onDone != null) onDone(flag.ok);
     }
 
     // ---------- 내부

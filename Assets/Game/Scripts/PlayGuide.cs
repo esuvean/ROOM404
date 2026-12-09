@@ -157,6 +157,9 @@ public class PlayGuide : MonoBehaviour
     {
         tapCount++;
         idle = 0f;
+        // [13강] ◆ 반짝이가 붙어 있던 물건을 처음 조사하면 코인 +1 (같은 물건은 한 번만)
+        var sp = sparkles.Find(x => x.id == id && x.mark != null);
+        if (sp != null && !tappedIds.Contains(id)) ShopManager.EarnCoin(sp.owner);
         tappedIds.Add(id);
         // 밀어야 하는 물건을 그냥 눌렀을 때
         if (id == "curtain" && curtain != null && !curtain.isOpen)

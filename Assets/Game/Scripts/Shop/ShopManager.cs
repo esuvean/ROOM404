@@ -8,6 +8,7 @@
 //
 //  상품
 //   coin_100       코인 100개     1,200원  소모성   → 광고 안 보고 힌트 보기 (힌트 1개 = 코인 30개)
+//                  코인은 플레이로도 쌓임 : ◆ 반짝이는 물건을 처음 조사할 때마다 +1 (EarnCoin)
 //   ending_replay  엔딩 다시보기  1,100원  한 번만  → 타이틀에서 관제실 선택 장면부터 다시 (최저가, 결제 유도 상품)
 //   no_ads         광고 제거      3,300원  한 번만  → 챕터 사이 전면 광고만 끔 (보상형은 남김)
 //
@@ -131,6 +132,64 @@ public class ShopManager : MonoBehaviour
         });
     }
 
+    // =========================================================
+    //  플레이로 얻는 코인 : ◆ 반짝이는 물건을 처음 조사할 때마다 +1  (PlayGuide 가 부름)
+    //  빠르게 여러 개를 눌러도 하나씩 차례로 서버에 더함 (동시에 보내면 숫자가 덮어써짐)
+    // =========================================================
+    static int earnWaiting;
+    static bool earning;
+
+    public static void EarnCoin(RectTransform at)
+    {
+        if (I == null || !DummyIAP.IsReady) return;          // 서버에 연결되기 전에는 쌓지 않음
+        earnWaiting += AdConfig.SparkleCoin;
+        I.ShowPlus(at);
+        if (!earning) I.StartCoroutine(I.EarnCo());
+    }
+
+    IEnumerator EarnCo()
+    {
+        earning = true;
+        while (earnWaiting > 0)
+        {
+            int n = earnWaiting; earnWaiting = 0;
+            bool? ok = null;
+            DummyIAP.Earn(n, r => ok = r);
+            while (ok == null) yield return null;
+            if (ok.Value) Track.Log("coin_earn", "amount", n, "where", "sparkle");   // [14강] 무료 재화가 얼마나 쌓이는지
+        }
+        earning = false;
+    }
+
+    // 물건 위에 "+1 코인" 이 떠오름
+    void ShowPlus(RectTransform at)
+    {
+        EnsureCanvas();
+        if (at == null) return;
+        var ownerCanvas = at.GetComponentInParent<Canvas>();
+        Camera cam = ownerCanvas != null && ownerCanvas.renderMode != RenderMode.ScreenSpaceOverlay ? ownerCanvas.worldCamera : null;
+        Vector2 screen = RectTransformUtility.WorldToScreenPoint(cam, at.position);
+        RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)canvasGo.transform, screen, null, out var local);
+        var t = Label("PlusCoin", canvasGo.transform, local + new Vector2(0, 20), new Vector2(160, 30), "+" + AdConfig.SparkleCoin + " 코인", 18, Gold);
+        t.fontStyle = FontStyle.Bold;
+        t.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
+        StartCoroutine(FloatUp(t));
+    }
+
+    IEnumerator FloatUp(Text t)
+    {
+        var rt = (RectTransform)t.transform;
+        Vector2 from = rt.anchoredPosition;
+        for (float k = 0; k < 1f; k += Time.unscaledDeltaTime / 1.1f)
+        {
+            if (t == null) yield break;
+            rt.anchoredPosition = from + new Vector2(0, 40f * k);
+            t.color = new Color(Gold.r, Gold.g, Gold.b, 1f - k * k);
+            yield return null;
+        }
+        if (t != null) Destroy(t.gameObject);
+    }
+
     // 결과마다 다른 안내 (13강 2.4, 2.7)
     public static string Describe(PurchaseResult r)
     {
@@ -187,7 +246,8 @@ public class ShopManager : MonoBehaviour
         Box("Line", panel, new Vector2(0, 298), new Vector2(410, 3), Gold, false);
         Label("Title", panel, new Vector2(0, 262), new Vector2(360, 40), "SHOP", 28, Gold).fontStyle = FontStyle.Bold;
         Label("Note", panel, new Vector2(0, 228), new Vector2(380, 26), "테스트 결제 (실제 결제 아님)", 15, Dim);
-        coinText = Label("Coins", panel, new Vector2(0, 190), new Vector2(380, 34), "", 21, Cream);
+        coinText = Label("Coins", panel, new Vector2(0, 198), new Vector2(380, 34), "", 21, Cream);
+        Label("Earn", panel, new Vector2(0, 168), new Vector2(380, 22), "◆ 반짝이는 물건을 처음 조사할 때마다 코인 +1", 14, Dim);
 
         Row(panel, new Vector2(0, 112), Coin, "광고 안 보고 힌트 보기 (힌트 1개 = 코인 " + AdConfig.HintCoinCost + "개)");
         Row(panel, new Vector2(0, 22), Replay, "처음부터 하지 않고 관제실 선택 장면부터");
@@ -411,6 +471,7 @@ public class ShopManager : MonoBehaviour
 //   paywall_show   product          엔딩 다시보기 결제 창을 봄
 //   purchase       product, state   결제 결과 (Success / Cancelled / Failed / AlreadyOwned / Pending)
 //   coin_spend     amount, where    코인 사용 (hint)
+//   coin_earn      amount, where    플레이로 얻은 코인 (sparkle)
 //   ending_replay  -                엔딩 다시보기 시작
 // =============================================================
 public static class Track

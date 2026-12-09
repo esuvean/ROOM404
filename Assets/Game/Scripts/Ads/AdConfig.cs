@@ -19,4 +19,5 @@ public static class AdConfig
 
     // ---- 결제 (13강) ----
     public const int HintCoinCost = 30;             // 광고 대신 코인으로 힌트를 볼 때 드는 코인
+    public const int SparkleCoin = 1;               // ◆ 반짝이는 물건을 처음 조사할 때 받는 코인
 }
