@@ -98,6 +98,27 @@ public class ShopManager : MonoBehaviour
         }
         if (n == "Ending") Track.Log("ending", "type", GameState.ending, "replay", GameState.fromRetry);
         if (n == "Title") BuildTitleButtons();
+        else AddGearShopButton();
+    }
+
+    // 챕터 화면 : 왼쪽 위 톱니(설정) 바로 옆에 [상점] 버튼
+    void AddGearShopButton()
+    {
+        var canvasGo = GameObject.Find("Canvas");   // 이 씬의 게임 화면
+        if (canvasGo == null) return;
+        Transform gear = null;
+        foreach (var t in canvasGo.GetComponentsInChildren<Transform>(true)) if (t.name == "GearButton") { gear = t; break; }
+        if (gear == null) return;
+        var g = (RectTransform)gear;
+        var b = Box("ShopButton", g.parent, Vector2.zero, g.sizeDelta, new Color(0, 0, 0, 0), true);
+        var rt = (RectTransform)b.transform;
+        rt.anchorMin = g.anchorMin; rt.anchorMax = g.anchorMax; rt.pivot = g.pivot;
+        rt.sizeDelta = new Vector2(52, g.sizeDelta.y);
+        rt.anchoredPosition = g.anchoredPosition + new Vector2(g.sizeDelta.x * (1 - g.pivot.x) + 2 + 52 * g.pivot.x, 0);   // 톱니 오른쪽에 붙임
+        b.AddComponent<Button>().onClick.AddListener(() => { if (!AnyOpen) OpenShop(); });
+        var t2 = Label("Text", b.transform, Vector2.zero, new Vector2(52, 30), "상점", 15, Gold);
+        t2.fontStyle = FontStyle.Bold;
+        Box("Line", b.transform, new Vector2(0, -13), new Vector2(34, 2), new Color(Gold.r, Gold.g, Gold.b, 0.6f), false);
     }
 
     Font font;
@@ -397,8 +418,9 @@ public class ShopManager : MonoBehaviour
         sc.referenceResolution = new Vector2(480, 854);
         sc.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
 
-        TopButton(cgo.transform, new Vector2(-1, 1), new Vector2(92, -44), "상점", () => OpenShop());
-        titleReplay = TopButton(cgo.transform, new Vector2(1, 1), new Vector2(-92, -44), "엔딩 다시보기", AskReplay);
+        // '? 게임 방법' 버튼(왼쪽 위) 바로 옆에 [상점], 오른쪽 위에 [엔딩 다시보기]  (세로 화면 480x854 기준 위치)
+        TopButton(cgo.transform, new Vector2(-38, 404), 90, "상점", () => OpenShop());
+        titleReplay = TopButton(cgo.transform, new Vector2(164, 404), 132, "엔딩 다시보기", AskReplay);
         RefreshTitle();
     }
 
@@ -407,15 +429,12 @@ public class ShopManager : MonoBehaviour
         if (titleReplay != null) titleReplay.SetActive(EndingSeen);   // 엔딩을 하나라도 본 뒤에만 나타남
     }
 
-    GameObject TopButton(Transform parent, Vector2 corner, Vector2 pos, string text, Action onClick)
+    GameObject TopButton(Transform parent, Vector2 pos, float width, string text, Action onClick)
     {
-        var b = Box("Button_" + text, parent, Vector2.zero, new Vector2(150, 44), new Color(0, 0, 0, 0.55f), true);
-        var rt = (RectTransform)b.transform;
-        Vector2 a = new Vector2(corner.x < 0 ? 0 : 1, 1);
-        rt.anchorMin = rt.anchorMax = a; rt.anchoredPosition = pos;
+        var b = Box("Button_" + text, parent, pos, new Vector2(width, 44), new Color(0, 0, 0, 0.45f), true);
         b.AddComponent<Button>().onClick.AddListener(() => { if (!AnyOpen && !HowToPlay.IsOpen) onClick(); });
-        Box("Line", b.transform, new Vector2(0, -21), new Vector2(150, 2), new Color(Gold.r, Gold.g, Gold.b, 0.7f), false);
-        Label("Text", b.transform, Vector2.zero, new Vector2(150, 44), text, 18, Cream);
+        Box("Line", b.transform, new Vector2(0, -21), new Vector2(width, 2), new Color(Gold.r, Gold.g, Gold.b, 0.7f), false);
+        Label("Text", b.transform, Vector2.zero, new Vector2(width, 44), text, 18, Cream);
         return b;
     }
 
