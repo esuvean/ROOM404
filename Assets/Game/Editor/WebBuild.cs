@@ -1,6 +1,6 @@
 // =============================================================
 //  메뉴 [04:04 > 웹 빌드] 한 번으로 WebGL 빌드
-//  - 결과는 프로젝트 폴더 옆의 docs 폴더 (예: F:\ROOM404_Build\docs)
+//  - 결과는 프로젝트 안의 docs 폴더 (예: E:\이수빈\ROOM404\docs) = 저장소가 배포하는 폴더
 //  - 압축은 Brotli + Decompression Fallback (Cloudflare / GitHub Pages 에서 그대로 열림)
 //  - 이 docs 폴더를 저장소의 docs 에 넣고 푸시하면 workers.dev 가 자동으로 바뀜
 // =============================================================
@@ -12,11 +12,11 @@ using UnityEngine;
 
 public static class WebBuild
 {
-    [MenuItem("04:04/웹 빌드 (프로젝트 옆 docs 폴더)", priority = 50)]
+    [MenuItem("04:04/웹 빌드 (docs 폴더)", priority = 50)]
     public static void Build()
     {
         string projectDir = Directory.GetParent(Application.dataPath).FullName;
-        string outDir = Path.Combine(Directory.GetParent(projectDir).FullName, "docs");
+        string outDir = Path.Combine(projectDir, "docs");
 
         PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
         PlayerSettings.WebGL.decompressionFallback = true;
