@@ -113,12 +113,14 @@ public class ShopManager : MonoBehaviour
         var b = Box("ShopButton", g.parent, Vector2.zero, g.sizeDelta, new Color(0, 0, 0, 0), true);
         var rt = (RectTransform)b.transform;
         rt.anchorMin = g.anchorMin; rt.anchorMax = g.anchorMax; rt.pivot = g.pivot;
-        rt.sizeDelta = new Vector2(52, g.sizeDelta.y);
-        rt.anchoredPosition = g.anchoredPosition + new Vector2(g.sizeDelta.x * (1 - g.pivot.x) + 2 + 52 * g.pivot.x, 0);   // 톱니 오른쪽에 붙임
+        rt.sizeDelta = g.sizeDelta;
+        rt.anchoredPosition = g.anchoredPosition + new Vector2(g.sizeDelta.x + 2, 0);   // 톱니 오른쪽에 붙임
         b.AddComponent<Button>().onClick.AddListener(() => { if (!AnyOpen) OpenShop(); });
-        var t2 = Label("Text", b.transform, Vector2.zero, new Vector2(52, 30), "상점", 15, Gold);
-        t2.fontStyle = FontStyle.Bold;
-        Box("Line", b.transform, new Vector2(0, -13), new Vector2(34, 2), new Color(Gold.r, Gold.g, Gold.b, 0.6f), false);
+        // 톱니와 같은 크기·같은 색의 도트 아이콘 (쇼핑백 + 금화) : Resources/icon_shop.png
+        var icon = Box("ShopIcon", b.transform, Vector2.zero, new Vector2(24, 24), Color.white, false);
+        var spr = Resources.Load<Sprite>("icon_shop");
+        if (spr != null) icon.GetComponent<Image>().sprite = spr;
+        else { Destroy(icon); Label("Text", b.transform, Vector2.zero, new Vector2(44, 30), "상점", 15, Gold); }
     }
 
     Font font;
@@ -419,7 +421,13 @@ public class ShopManager : MonoBehaviour
         sc.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
 
         // '? 게임 방법' 버튼(왼쪽 위) 바로 옆에 [상점], 오른쪽 위에 [엔딩 다시보기]  (세로 화면 480x854 기준 위치)
-        TopButton(cgo.transform, new Vector2(-38, 404), 90, "상점", () => OpenShop());
+        var shopBtn = TopButton(cgo.transform, new Vector2(-38, 404), 90, "   상점", () => OpenShop());
+        var spr = Resources.Load<Sprite>("icon_shop");
+        if (spr != null)
+        {
+            var icon = Box("ShopIcon", shopBtn.transform, new Vector2(-24, 0), new Vector2(24, 24), Color.white, false);
+            icon.GetComponent<Image>().sprite = spr;
+        }
         titleReplay = TopButton(cgo.transform, new Vector2(164, 404), 132, "엔딩 다시보기", AskReplay);
         RefreshTitle();
     }
